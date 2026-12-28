@@ -6,3 +6,5 @@ sources:
     tables:
       - name: chirps_daily_morocco
         description: One row per day, computed from CHIRPS rasters by Python.
+      - name: chirps_daily_regions
+        description: One row per day and region, computed by Python.

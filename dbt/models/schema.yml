@@ -31,3 +31,17 @@ models:
     columns:
       - name: year
         data_tests: [not_null, unique]
+
+  - name: stg_chirps_regions
+    description: Silver layer. Daily observations per region.
+    columns:
+      - name: region_code
+        data_tests: [not_null]
+      - name: mean_mm
+        data_tests: [not_null]
+
+  - name: mart_rainfall_region_monthly
+    description: Gold layer. One row per region and month.
+
+  - name: mart_rainfall_region_annual
+    description: Gold layer. One row per region and year.
