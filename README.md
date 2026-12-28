@@ -1,407 +1,189 @@
 # 🌦️ Morocco AgroClimate Intelligence Platform
 
-**An End-to-End Data Engineering Platform for Climate Data Ingestion, Geospatial Quality Control, and Agricultural Climate Intelligence in Morocco.**
-
 [![CI](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml)
-![Project Status](https://img.shields.io/badge/Status-In%20Progress-orange)
 ![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-GCP-4285F4?logo=googlecloud&logoColor=white)
 ![Terraform](https://img.shields.io/badge/IaC-Terraform-844FBA?logo=terraform&logoColor=white)
-![BigQuery](https://img.shields.io/badge/Data%20Warehouse-BigQuery-4285F4?logo=googlebigquery&logoColor=white)
+![dbt](https://img.shields.io/badge/Transformation-dbt-FF694B?logo=dbt&logoColor=white)
+![Power BI](https://img.shields.io/badge/Dashboard-Power%20BI-F2C811?logo=powerbi&logoColor=black)
+
+An end-to-end data engineering project that turns daily satellite-based rainfall rasters into a tested star schema and a Power BI dashboard, for Morocco and its 12 regions.
+
+![National view](docs/dashboard/01_Vue_national_dashboard.png)
 
 ---
 
-## 📌 Project Overview
+## 📈 Key results (2024–2025)
 
-The **Morocco AgroClimate Intelligence Platform** is a Data Engineering project designed to build a reliable cloud-based data platform for collecting, storing, validating, and preparing climate data relevant to agriculture in Morocco.
+| Year | Rainfall (mm) | Rainy days | Highest value, one pixel and one day (mm) |
+|---|---|---|---|
+| 2024 | 185.6 | 46 | 166.6 |
+| 2025 | 221.2 (+19.2%) | 64 | 115.0 |
 
-The project uses daily rainfall observations from **CHIRPS v3.0**, processes geospatial data using Python, and stores raw datasets in Google Cloud Storage.
+- **10 of 12 regions** received more rain in 2025. Laâyoune-Sakia El Hamra (-49.8%) and Guelmim-Oued Noun (-39.2%) received less.
+- **Strong north–south gap in 2025:** 853.1 mm in Tangier-Tetouan-Al Hoceima against 27.6 mm in Laâyoune-Sakia El Hamra.
+- **Largest increase:** Rabat-Salé-Kenitra (+48.5%).
+- **December 2025** was the wettest month of the two years at national level.
 
-It follows a layered data architecture, with BigQuery datasets designed for analytical processing and future integration with data transformation and visualization tools.
-
-### 🎯 Objectives
-
-- Build an automated batch ingestion pipeline for daily rainfall data.
-- Develop a scalable cloud-based data lake on Google Cloud Platform.
-- Implement data integrity, validation, and ingestion traceability.
-- Apply geospatial quality checks using Morocco's administrative boundary.
-- Provision cloud infrastructure using Infrastructure as Code.
-- Prepare clean and structured climate data for future analytical use cases.
+> Two years are not enough to describe a climate trend.
 
 ---
 
-## 🏗️ Technical Architecture
+## 🏗️ Architecture
 
-The platform follows a layered Data Engineering architecture, from external climate data sources to analytical consumption.
-
-![Morocco AgroClimate Technical Architecture](docs/architecture/Morocco%20AgroClimate%20Intelligence%20Architecture.png)
-
-### Architecture Layers
-
-| Layer | Technology | Responsibility |
-|---|---|---|
-| Data Sources | CHIRPS v3.0, geoBoundaries | Rainfall and geographic boundary data |
-| Ingestion | Python, Requests | Batch extraction and downloading |
-| Data Validation | Rasterio, SHA-256 | Raster validation and integrity checks |
-| Data Lake | Google Cloud Storage | Bronze storage for raw GeoTIFF files |
-| Data Warehouse | BigQuery | RAW, STAGING, and MARTS datasets |
-| Infrastructure | Terraform | GCP resource provisioning |
-| Transformation | dbt | Planned SQL transformations and testing |
-| Orchestration | To be decided | Planned |
-| Visualization | Power BI / Looker Studio | Planned analytical dashboards |
-
----
-
-## 🌧️ Data Sources
-
-### 1. CHIRPS v3.0 – Daily Rainfall
-
-The primary dataset is **CHIRPS v3.0 Daily RNL**, providing daily rainfall data in GeoTIFF format.
-
-| Attribute | Value |
-|---|---|
-| Dataset | CHIRPS v3.0 |
-| Product | RNL |
-| Data type | Daily precipitation |
-| Format | GeoTIFF |
-| Spatial reference | EPSG:4326 |
-| Resolution | 0.05° |
-| Historical period | 2024-01-01 to 2025-12-31 |
-| Expected observations | 731 daily files |
-
-Source: [CHIRPS Climate Hazards Center](https://www.chc.ucsb.edu/data/chirps3)
-
-### 2. geoBoundaries – Morocco Administrative Boundary
-
-The project uses a Morocco ADM0 GeoJSON boundary to identify raster pixels located within the selected Morocco geographic polygon.
-
-Source: [geoBoundaries](https://www.geoboundaries.org/)
-
----
-
-## ⚙️ Data Ingestion Pipeline
-
-The ingestion pipeline is implemented in Python and supports both single-date and batch processing.
-
-**Main processing steps:**
-
-1. Generate the source URL for the requested date.
-2. Download the CHIRPS GeoTIFF using HTTP requests.
-3. Validate the downloaded raster using Rasterio.
-4. Calculate the file's SHA-256 checksum.
-5. Upload the file to Google Cloud Storage.
-6. Verify the uploaded object's size and checksum metadata.
-7. Record ingestion details in a CSV manifest.
-8. Remove temporary local files after processing.
-
-### Key Engineering Features
-
-| Feature | Implementation |
-|---|---|
-| Batch ingestion | Configurable date range |
-| Retry mechanism | HTTP 429, 5xx and network error handling |
-| Raster validation | GeoTIFF format, dimensions, bands and CRS |
-| Data integrity | SHA-256 checksum |
-| Idempotency | GCS create-only upload using generation preconditions |
-| Upload verification | Object size and checksum metadata |
-| Traceability | Date-level CSV ingestion manifest |
-| Disk optimization | Temporary local staging, one file at a time |
-
-### GCS Bronze Data Organization
-
-Raw files are organized using a date-based object structure:
-
-```text
-gs://morocco-agroclimate-datalake-2026/
-└── bronze/
-    └── chirps/
-        └── version=3.0/
-            └── product=rnl/
-                └── year=2024/
-                    └── month=11/
-                        └── day=27/
-                            └── chirps-v3.0.rnl.2024.11.27.tif
+```mermaid
+flowchart LR
+    A[CHIRPS v3.0<br/>daily GeoTIFF] --> B[Python ingestion<br/>validation and SHA-256]
+    B --> C[(GCS<br/>Bronze)]
+    C --> D[Python + Rasterio<br/>national and regional statistics]
+    G[geoBoundaries<br/>ADM0 and ADM1] --> D
+    D --> E[(BigQuery<br/>raw)]
+    E --> F[(dbt<br/>staging: Silver)]
+    F --> H[(dbt<br/>marts: Gold)]
+    H --> I[Power BI]
 ```
 
-This structure provides logical organization and simplifies date-based retrieval.
+| Layer | Technology | Content |
+|---|---|---|
+| Bronze | Google Cloud Storage | 731 original GeoTIFF files, partitioned by date |
+| Raw | BigQuery `raw` | `chirps_daily_morocco`, `chirps_daily_regions` |
+| Silver | BigQuery `staging` | `stg_chirps_daily`, `stg_chirps_regions` |
+| Gold | BigQuery `marts` | Star schema and aggregated marts |
+| Infrastructure | Terraform | Bucket, datasets, service account and IAM |
+| CI | GitHub Actions | Lint, tests, dbt parse, Terraform validate |
+
+dbt cannot read rasters, so the step from pixels to numbers is done in Python.
+
+### Star schema
+
+```mermaid
+erDiagram
+    dim_date ||--o{ fct_rainfall_daily : date_day
+    dim_region ||--o{ fct_rainfall_daily : region_code
+    fct_rainfall_daily {
+        date date_day
+        string region_code
+        float mean_mm
+        float max_mm
+        int valid_pixels
+        int rainy_pixels
+        float rain_pixel_sum_mm
+    }
+    dim_date {
+        date date_day
+        int year
+        int quarter
+        int month
+        string month_name
+        date month_start
+    }
+    dim_region {
+        string region_code
+        string region_name
+    }
+```
+
+The grain of the fact table is one day and one region. National values are computed from the regions, weighted by their pixel counts, and a dbt test checks that they match the national statistics.
 
 ---
 
-## 🔍 Data Quality & Geospatial Validation
+## 📊 Dashboard
 
-A dedicated Python quality audit validates the downloaded CHIRPS raster data and checks the geographic area of interest.
+File: [`powerbi/morocco-agroclimate-dashboard.pbix`](powerbi/morocco-agroclimate-dashboard.pbix)
 
-**Implemented validation checks:**
+### Regional analysis
+![Regional analysis](docs/dashboard/02_Regions_dashboard.png)
 
-- GeoTIFF file integrity.
-- Raster dimensions and coordinate reference system.
-- Single-band validation.
-- Missing and invalid pixel detection.
-- NaN and infinite value detection.
-- Negative rainfall value detection.
-- Morocco polygon masking using geoBoundaries.
-- Pixel-count reconciliation.
-- Date-level quality audit reporting.
+### Seasonality
+![Seasonality](docs/dashboard/03_Seasons_dashboard.png)
 
-### Morocco Spatial Mask
+---
 
-The project uses `rasterio.features.geometry_mask()` to select pixels whose centers fall inside the Morocco boundary.
+## ✅ Data quality
 
-The selected mask contains **25,398 raster pixels**.
+- **Ingestion:** raster format, CRS and full pixel read, SHA-256 checksum, create-only upload, size and checksum verification.
+- **Audit:** missing, infinite and negative values, and pixel-count reconciliation inside Morocco.
+- **dbt tests:** unique keys, relationships, no missing day, 12 regions every day, regional values matching the national ones.
+- **Unit tests:** run offline, without a Google Cloud account.
 
-Missing-value sentinel values (`-9999`) are handled explicitly and are not interpreted as zero rainfall.
+---
 
-Run the audit (the end date is exclusive). Rasters not found locally are read from GCS:
+## 🚀 How to run
+
+**Prerequisites:** Python 3.12, Terraform, Google Cloud SDK and a Google Cloud project with billing enabled.
+
+### 1. Setup
+
+```powershell
+git clone https://github.com/CHAYMAEHANINI/morocco-agroclimate.git
+cd morocco-agroclimate
+python -m pip install -r requirements.txt -r requirements-dbt.txt
+gcloud auth application-default login
+```
+
+Create a `.env` file from `.env.example`. Never commit it.
+
+### 2. Infrastructure
+
+```powershell
+cd terraform/environments/dev
+terraform init
+terraform apply -var="project_id=YOUR_PROJECT" -var="bucket_name=YOUR_BUCKET"
+cd ../../..
+```
+
+For another project, also set `GCP_PROJECT_ID` as an environment variable before running dbt.
+
+### 3. Pipeline
+
+End dates are exclusive. Each full run transfers about 10 GB.
+
+```powershell
+python -m ingestion.src.chirps_to_bronze --start-date 2024-01-01 --end-date 2026-01-01
+python -m ingestion.src.chirps_to_bigquery --start-date 2024-01-01 --end-date 2026-01-01
+python -m ingestion.src.chirps_regions_to_bigquery --start-date 2024-01-01 --end-date 2026-01-01
+cd dbt
+dbt build --profiles-dir .
+cd ..
+```
+
+Optional quality report:
 
 ```powershell
 python -m ingestion.src.chirps_quality_audit --start-date 2024-01-01 --end-date 2024-01-04
 ```
 
-Quality reports are stored locally in:
-
-```text
-data/local/silver/chirps/quality_audit.csv
-```
-
----
-
-## ☁️ Google Cloud Platform Infrastructure
-
-The cloud infrastructure is provisioned using Terraform.
-
-### GCP Resources
-
-| Resource | Configuration |
-|---|---|
-| GCP Project | morocco-agroclimate-2026 |
-| Cloud Storage Bucket | morocco-agroclimate-datalake-2026 |
-| Region | europe-west1 |
-| Storage Class | STANDARD |
-| BigQuery Dataset | raw |
-| BigQuery Dataset | staging |
-| BigQuery Dataset | marts |
-| Service Account | agroclimate-pipeline |
-
-### Infrastructure as Code
-
-Terraform manages the cloud infrastructure, making resource configuration reproducible and easier to maintain.
-
-Infrastructure components include:
-
-- Google Cloud Storage bucket.
-- BigQuery datasets.
-- Dedicated service account.
-- Cloud resource configuration and labels.
-
----
-
-## 🧰 Technology Stack
-
-| Category | Technologies |
-|---|---|
-| Programming | Python 3.12 |
-| HTTP Ingestion | Requests |
-| Geospatial Processing | Rasterio, GeoJSON |
-| Data Integrity | SHA-256, hashlib |
-| Cloud Platform | Google Cloud Platform |
-| Data Lake | Google Cloud Storage |
-| Data Warehouse | BigQuery |
-| Infrastructure as Code | Terraform |
-| Configuration | Python-dotenv |
-| Version Control | Git, GitHub |
-| Planned Transformation | dbt |
-| Planned Visualization | Power BI / Looker Studio |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Python 3.12
-- Git
-- Google Cloud SDK
-- A configured Google Cloud project with billing enabled.
-- Appropriate Google Cloud IAM permissions.
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/CHAYMAEHANINI/morocco-agroclimate.git
-
-cd morocco-agroclimate
-```
-
-### 2. Install dependencies
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-### 3. Configure environment variables
-
-Create a `.env` file using `.env.example` as a reference.
-
-Required variables:
-
-```env
-PROJECT_NAME=Morocco AgroClimate
-ENVIRONMENT=dev
-
-GCP_PROJECT_ID=morocco-agroclimate-2026
-GCS_BUCKET_NAME=morocco-agroclimate-datalake-2026
-GCP_REGION=europe-west1
-
-CHIRPS_VERSION=3.0
-CHIRPS_PRODUCT=rnl
-CHIRPS_DATA_DATE=2024-01-15
-
-CHIRPS_BASE_URL=https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl
-```
-
-**Important:** Never commit `.env` files, credentials, or service account private keys to GitHub.
-
-### 4. Authenticate with Google Cloud
-
-```powershell
-gcloud auth application-default login
-
-gcloud config set project morocco-agroclimate-2026
-```
-
-### 5. Run a single-date ingestion
-
-```powershell
-python -m ingestion.src.chirps_to_bronze --date 2024-11-27
-```
-
-### 6. Run a batch ingestion
-
-The end date is exclusive.
-
-```powershell
-python -m ingestion.src.chirps_to_bronze --start-date 2024-01-01 --end-date 2024-02-01
-```
-
-### 7. Execute a dry run
-
-Preview the requested dates without downloading or uploading files:
-
-```powershell
-python -m ingestion.src.chirps_to_bronze --start-date 2024-01-01 --end-date 2024-02-01 --dry-run
-```
-
-### 8. Run the tests
-
-The tests run offline, without a Google Cloud account:
+### 4. Tests
 
 ```powershell
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-### 9. Load daily statistics into BigQuery
+---
 
-Computes Morocco rainfall statistics from the Bronze rasters and merges them into `raw.chirps_daily_morocco`, one row per date. Dates already loaded are skipped unless `--force` is given.
+## ⚠️ Limitations
 
-```powershell
-python -m ingestion.src.chirps_to_bigquery --start-date 2024-01-01 --end-date 2024-01-04
-```
+- Rainfall is the simple mean of 0.05° pixels, not weighted by pixel area.
+- A rainy day is a day whose mean reaches 1 mm over the selected area.
+- CHIRPS is a satellite and station estimate, not a ground measurement at a given place.
+- The pipeline is run manually.
 
-### 10. Build the Silver and Gold layers with dbt
+## 🗺️ Next steps
 
-| Layer | Location | Content |
-|---|---|---|
-| Bronze | GCS `bronze/` | Original CHIRPS GeoTIFF files |
-| Raw | BigQuery `raw` | Daily Morocco statistics computed by Python |
-| Silver | BigQuery `staging` | `stg_chirps_daily` |
-| Gold | BigQuery `marts` | `mart_rainfall_daily`, `mart_rainfall_monthly`, `mart_rainfall_annual` |
-
-dbt is best installed in its own virtual environment:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dbt.txt
-cd dbt
-dbt build --profiles-dir .
-```
-
-### 11. Regional analysis
-
-Computes the same statistics for each of the 12 regions, using the geoBoundaries ADM1 file, and merges them into `raw.chirps_daily_regions`. dbt then builds the monthly and annual regional marts.
-
-```powershell
-python -m ingestion.src.chirps_regions_to_bigquery --start-date 2024-01-01 --end-date 2026-01-01
-cd dbt
-dbt build --profiles-dir .
-```
-
-Boundaries: [geoBoundaries](https://www.geoboundaries.org/) gbOpen, MAR ADM1.
+- [ ] Schedule the pipeline with Cloud Run Jobs and Cloud Scheduler.
+- [ ] Continuous deployment with Workload Identity Federation.
+- [ ] Add more years to study trends.
 
 ---
 
-## 📊 Project Status
+## 🌍 Sources
 
-| Component | Status |
-|---|---|
-| CHIRPS data source integration | ✅ Implemented |
-| Python batch ingestion | ✅ Implemented |
-| Temporary local staging | ✅ Implemented |
-| GCS Bronze data lake | ✅ Implemented |
-| SHA-256 integrity checks | ✅ Implemented |
-| CSV ingestion manifest | ✅ Implemented |
-| Raster validation | ✅ Implemented |
-| Morocco geospatial quality audit | ✅ Implemented locally |
-| Terraform infrastructure | ✅ Provisioned |
-| BigQuery RAW / STAGING / MARTS datasets | ✅ Created |
-| BigQuery transformation pipeline | 🔄 Planned |
-| dbt models and tests | 🔄 Planned |
-| Workflow orchestration | 🔄 Under evaluation |
-| Power BI / Looker Studio dashboards | 🔄 Planned |
-
----
-
-## 🗺️ Roadmap
-
-- [x] Configure GCP project and cloud infrastructure.
-- [x] Integrate CHIRPS v3.0 daily rainfall data.
-- [x] Implement Python batch ingestion.
-- [x] Implement GCS Bronze storage.
-- [x] Add SHA-256 integrity verification.
-- [x] Implement ingestion manifest and retry handling.
-- [x] Develop Morocco-specific geospatial quality audit.
-- [ ] Complete historical ingestion for the full 2024–2025 period.
-- [ ] Develop BigQuery staging and analytical transformations.
-- [ ] Integrate dbt for modular SQL models and data tests.
-- [ ] Implement workflow orchestration.
-- [ ] Build rainfall analytics dashboards.
-
----
-
-## 💡 Expected Analytical Use Cases
-
-Once the analytical layers are completed, the platform will support:
-
-- Daily, monthly, and annual rainfall analysis.
-- Geographic rainfall distribution across Morocco.
-- Regional precipitation comparisons.
-- Historical rainfall trend analysis.
-- Preparation of climate indicators for agricultural analysis.
-
----
+- [CHIRPS v3.0, Climate Hazards Center](https://www.chc.ucsb.edu/data/chirps3)
+- [geoBoundaries](https://www.geoboundaries.org/), gbOpen MAR ADM0 and ADM1
 
 ## 👩‍💻 Author
 
-**Chaymae Hanini**
+**Chaymae Hanini**, Master's student in Big Data & Smart Systems
 
-Master's Student – Big Data & Smart Systems
-
-Aspiring Data Engineer | Interested in Cloud Data Platforms, Data Pipelines, and Big Data Technologies.
-
-- GitHub: [CHAYMAEHANINI](https://github.com/CHAYMAEHANINI)
-- LinkedIn: [Chaymae Hanini](https://www.linkedin.com/in/chaymae-hanini/)
-
----
-
-*This project is developed as a hands-on Data Engineering portfolio project, focusing on reliable ingestion, cloud storage, geospatial data quality, and scalable analytical architecture.*
+[GitHub](https://github.com/CHAYMAEHANINI) · [LinkedIn](https://www.linkedin.com/in/chaymae-hanini/)
