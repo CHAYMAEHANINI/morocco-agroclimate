@@ -45,3 +45,33 @@ models:
 
   - name: mart_rainfall_region_annual
     description: Gold layer. One row per region and year.
+
+  - name: dim_date
+    description: Star schema. One row per day.
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+
+  - name: dim_region
+    description: Star schema. One row per region.
+    columns:
+      - name: region_code
+        data_tests: [not_null, unique]
+
+  - name: fct_rainfall_daily
+    description: Star schema fact table. One row per day and region.
+    columns:
+      - name: date_day
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: region_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_code
