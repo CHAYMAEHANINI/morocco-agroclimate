@@ -1,5 +1,4 @@
-﻿
-from pathlib import Path
+﻿from pathlib import Path
 from datetime import date, timedelta, datetime, timezone
 import argparse
 import csv
@@ -324,6 +323,7 @@ def download_chirps(
         except (
             requests.exceptions.ConnectionError,
             requests.exceptions.Timeout,
+            requests.exceptions.ChunkedEncodingError,
         ):
 
             temporary_file.unlink(missing_ok=True)
@@ -378,6 +378,9 @@ def validate_raster(file_path: Path) -> dict:
         ):
             raise ValueError("Expected CRS EPSG:4326.")
 
+        # Read every pixel: a truncated file can have a valid header.
+        dataset.read(1)
+
     return metadata
 
 
@@ -415,6 +418,25 @@ def save_local_bronze(
 # 8. UPLOAD TO GOOGLE CLOUD STORAGE
 # ============================================================
 
+def verify_blob(blob, local_file: Path, checksum: str) -> None:
+    """Check the stored object's size and SHA-256 metadata."""
+
+    blob.reload()
+
+    expected_size = local_file.stat().st_size
+
+    if blob.size != expected_size:
+        raise RuntimeError(
+            f"GCS size mismatch: {blob.size} != {expected_size}."
+        )
+
+    if (blob.metadata or {}).get("sha256") != checksum:
+        raise RuntimeError(
+            "Different GCS object already exists or checksum "
+            "metadata does not match. Object was preserved."
+        )
+
+
 def upload_to_gcs(
     client: storage.Client,
     data_date: date,
@@ -429,20 +451,9 @@ def upload_to_gcs(
 
     if blob.exists(client=client):
 
-        blob.reload()
-
-        existing_checksum = (
-            (blob.metadata or {}).get("sha256")
-        )
-
-        if existing_checksum == checksum:
-            print("Identical GCS object already exists. Skipping.")
-            return
-
-        raise RuntimeError(
-            "Different GCS object already exists. "
-            "Existing object was preserved."
-        )
+        verify_blob(blob, local_file, checksum)
+        print("Identical GCS object already exists. Skipping.")
+        return
 
     blob.metadata = {
         "source": "CHIRPS",
@@ -465,25 +476,11 @@ def upload_to_gcs(
     except PreconditionFailed:
 
         # Another process may have created this object.
-        blob.reload()
+        print("GCS object was created concurrently. Verifying.")
 
-        existing_checksum = (
-            (blob.metadata or {}).get("sha256")
-        )
+    verify_blob(blob, local_file, checksum)
 
-        if existing_checksum == checksum:
-            print(
-                "Identical GCS object was created concurrently. "
-                "Skipping."
-            )
-            return
-
-        raise RuntimeError(
-            "GCS object was created concurrently with "
-            "different content. Existing object was preserved."
-        )
-
-    print("GCS upload successful.")
+    print("GCS upload verified.")
     print(f"gs://{BUCKET_NAME}/{gcs_object}")
 
 
@@ -646,6 +643,8 @@ def run_batch(
             )
 
             update_manifest(record)
+
+            build_paths(data_date)["local_file"].unlink(missing_ok=True)
 
             successful.append(data_date)
 
@@ -820,6 +819,8 @@ def main():
         )
 
         update_manifest(record)
+
+        build_paths(data_date)["local_file"].unlink(missing_ok=True)
 
     except Exception as error:
 
