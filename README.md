@@ -299,6 +299,14 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+### 9. Load daily statistics into BigQuery
+
+Computes Morocco rainfall statistics from the Bronze rasters and merges them into `raw.chirps_daily_morocco`, one row per date. Dates already loaded are skipped unless `--force` is given.
+
+```powershell
+python -m ingestion.src.chirps_to_bigquery --start-date 2024-01-01 --end-date 2024-01-04
+```
+
 ---
 
 ## 📊 Project Status
