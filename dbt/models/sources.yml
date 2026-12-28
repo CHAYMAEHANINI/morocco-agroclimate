@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: chirps_daily_morocco
+        description: One row per day, computed from CHIRPS rasters by Python.

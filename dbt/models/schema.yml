@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: stg_chirps_daily
+    description: Silver layer. Typed daily observations with calendar columns.
+    columns:
+      - name: observation_date
+        data_tests: [not_null, unique]
+      - name: mean_mm
+        data_tests: [not_null]
+      - name: quality_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["PASS", "REVIEW"]
+
+  - name: mart_rainfall_daily
+    description: Gold layer. Daily rainfall with the running total per year.
+    columns:
+      - name: observation_date
+        data_tests: [not_null, unique]
+
+  - name: mart_rainfall_monthly
+    description: Gold layer. One row per month.
+    columns:
+      - name: month_start
+        data_tests: [not_null, unique]
+
+  - name: mart_rainfall_annual
+    description: Gold layer. One row per year, compared with the previous one.
+    columns:
+      - name: year
+        data_tests: [not_null, unique]
