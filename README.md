@@ -326,6 +326,18 @@ cd dbt
 dbt build --profiles-dir .
 ```
 
+### 11. Regional analysis
+
+Computes the same statistics for each of the 12 regions, using the geoBoundaries ADM1 file, and merges them into `raw.chirps_daily_regions`. dbt then builds the monthly and annual regional marts.
+
+```powershell
+python -m ingestion.src.chirps_regions_to_bigquery --start-date 2024-01-01 --end-date 2026-01-01
+cd dbt
+dbt build --profiles-dir .
+```
+
+Boundaries: [geoBoundaries](https://www.geoboundaries.org/) gbOpen, MAR ADM1.
+
 ---
 
 ## 📊 Project Status

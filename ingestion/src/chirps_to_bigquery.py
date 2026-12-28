@@ -55,27 +55,32 @@ def build_row(data_date: date, audit: dict, bucket: str) -> dict:
     }
 
 
-def merge_sql(target: str, temporary: str) -> str:
-    """Update existing dates and insert new ones: never duplicate."""
+def merge_sql(
+    target: str, temporary: str, schema=SCHEMA, keys=("date",)
+) -> str:
+    """Update existing rows and insert new ones: never duplicate."""
 
-    columns = [field.name for field in SCHEMA]
+    columns = [field.name for field in schema]
+    matches = " AND ".join(f"T.`{key}` = S.`{key}`" for key in keys)
     updates = ", ".join(
-        f"T.`{name}` = S.`{name}`" for name in columns if name != "date"
+        f"T.`{name}` = S.`{name}`" for name in columns if name not in keys
     )
     names = ", ".join(f"`{name}`" for name in columns)
     values = ", ".join(f"S.`{name}`" for name in columns)
 
     return (
         f"MERGE `{target}` T USING `{temporary}` S "
-        f"ON T.`date` = S.`date` "
+        f"ON {matches} "
         f"WHEN MATCHED THEN UPDATE SET {updates} "
         f"WHEN NOT MATCHED THEN INSERT ({names}) VALUES ({values})"
     )
 
 
-def ensure_table(client: bigquery.Client, target: str) -> None:
+def ensure_table(
+    client: bigquery.Client, target: str, schema=SCHEMA
+) -> None:
 
-    table = bigquery.Table(target, schema=SCHEMA)
+    table = bigquery.Table(target, schema=schema)
     table.time_partitioning = bigquery.TimePartitioning(
         type_=bigquery.TimePartitioningType.MONTH,
         field="date",
@@ -90,7 +95,13 @@ def loaded_dates(client: bigquery.Client, target: str) -> set:
     return {row["date"] for row in rows}
 
 
-def save_rows(client: bigquery.Client, target: str, rows: list) -> None:
+def save_rows(
+    client: bigquery.Client,
+    target: str,
+    rows: list,
+    schema=SCHEMA,
+    keys=("date",),
+) -> None:
     """Load rows into a temporary table, then merge them."""
 
     temporary = f"{target}_tmp_{uuid.uuid4().hex[:8]}"
@@ -100,10 +111,12 @@ def save_rows(client: bigquery.Client, target: str, rows: list) -> None:
         client.load_table_from_json(
             rows,
             temporary,
-            job_config=bigquery.LoadJobConfig(schema=SCHEMA),
+            job_config=bigquery.LoadJobConfig(schema=schema),
         ).result()
 
-        client.query(merge_sql(target, temporary)).result()
+        client.query(
+            merge_sql(target, temporary, schema, keys)
+        ).result()
 
     finally:
 
