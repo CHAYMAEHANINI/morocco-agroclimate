@@ -46,7 +46,7 @@ The platform follows a layered Data Engineering architecture, from external clim
 | Data Warehouse | BigQuery | RAW, STAGING, and MARTS datasets |
 | Infrastructure | Terraform | GCP resource provisioning |
 | Transformation | dbt | Planned SQL transformations and testing |
-| Orchestration | Databricks Jobs | Not currently implemented; orchestration tool under evaluation |
+| Orchestration | To be decided | Planned |
 | Visualization | Power BI / Looker Studio | Planned analytical dashboards |
 
 ---
@@ -150,6 +150,12 @@ The selected mask contains **25,398 raster pixels**.
 
 Missing-value sentinel values (`-9999`) are handled explicitly and are not interpreted as zero rainfall.
 
+Run the audit (the end date is exclusive). Rasters not found locally are read from GCS:
+
+```powershell
+python -m ingestion.src.chirps_quality_audit --start-date 2024-01-01 --end-date 2024-01-04
+```
+
 Quality reports are stored locally in:
 
 ```text
@@ -228,7 +234,7 @@ cd morocco-agroclimate
 ### 2. Install dependencies
 
 ```powershell
-python -m pip install requests rasterio google-cloud-storage python-dotenv
+python -m pip install -r requirements.txt
 ```
 
 ### 3. Configure environment variables
@@ -282,6 +288,15 @@ Preview the requested dates without downloading or uploading files:
 
 ```powershell
 python -m ingestion.src.chirps_to_bronze --start-date 2024-01-01 --end-date 2024-02-01 --dry-run
+```
+
+### 8. Run the tests
+
+The tests run offline, without a Google Cloud account:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
 ---
