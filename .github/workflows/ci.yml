@@ -49,3 +49,14 @@ jobs:
       - run: terraform fmt -check -diff
       - run: terraform init -backend=false
       - run: terraform validate
+
+  docker:
+    name: Pipeline image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t pipeline .
+      - run: >-
+          docker run --rm -e GCP_PROJECT_ID=ci -e GCS_BUCKET_NAME=ci
+          -e GCP_REGION=ci -e CHIRPS_VERSION=3.0 -e CHIRPS_PRODUCT=rnl
+          -e CHIRPS_BASE_URL=https://example.invalid pipeline --help

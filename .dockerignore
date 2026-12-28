@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!requirements-dbt.txt
+!ingestion/**
+!dbt/**
+!data/reference/**
+**/__pycache__
+dbt/target
+dbt/logs
+dbt/.user.yml

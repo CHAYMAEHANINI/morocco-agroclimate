@@ -160,6 +160,19 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+### 5. Scheduled execution (Cloud Run)
+
+`ingestion.src.run_pipeline` chains ingestion, statistics and `dbt build`. Without arguments it processes only the dates that CHIRPS has published and that are not loaded yet. Cloud Scheduler can start it on the 28th of each month.
+
+Put `project_id`, `bucket_name` and `pipeline_image` in `terraform/environments/dev/terraform.tfvars` (ignored by Git), then:
+
+```powershell
+terraform -chdir=terraform/environments/dev apply   # APIs and image repository
+gcloud builds submit --tag europe-west1-docker.pkg.dev/YOUR_PROJECT/agroclimate/pipeline:v1 .
+terraform -chdir=terraform/environments/dev apply   # after setting pipeline_image
+gcloud run jobs execute agroclimate-pipeline --region europe-west1 --wait
+```
+
 ---
 
 ## ⚠️ Limitations
