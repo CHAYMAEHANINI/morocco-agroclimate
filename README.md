@@ -307,6 +307,25 @@ Computes Morocco rainfall statistics from the Bronze rasters and merges them int
 python -m ingestion.src.chirps_to_bigquery --start-date 2024-01-01 --end-date 2024-01-04
 ```
 
+### 10. Build the Silver and Gold layers with dbt
+
+| Layer | Location | Content |
+|---|---|---|
+| Bronze | GCS `bronze/` | Original CHIRPS GeoTIFF files |
+| Raw | BigQuery `raw` | Daily Morocco statistics computed by Python |
+| Silver | BigQuery `staging` | `stg_chirps_daily` |
+| Gold | BigQuery `marts` | `mart_rainfall_daily`, `mart_rainfall_monthly`, `mart_rainfall_annual` |
+
+dbt is best installed in its own virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dbt.txt
+cd dbt
+dbt build --profiles-dir .
+```
+
 ---
 
 ## 📊 Project Status
