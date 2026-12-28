@@ -1,7 +1,7 @@
 """Audit CHIRPS rasters and load daily Morocco statistics into BigQuery."""
 
 from contextlib import redirect_stdout
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from io import StringIO
 import argparse
 import os
