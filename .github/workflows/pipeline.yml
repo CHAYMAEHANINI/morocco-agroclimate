@@ -1,0 +1,54 @@
+name: Pipeline
+
+on:
+  schedule:
+    - cron: "0 6 28 * *"
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Start date YYYY-MM-DD (empty = first missing date)"
+        required: false
+      end_date:
+        description: "End date YYYY-MM-DD, excluded"
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: pipeline
+
+jobs:
+  run:
+    name: Load CHIRPS data and run dbt
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCS_BUCKET_NAME: ${{ vars.GCS_BUCKET_NAME }}
+      GCP_REGION: europe-west1
+      CHIRPS_VERSION: "3.0"
+      CHIRPS_PRODUCT: rnl
+      CHIRPS_BASE_URL: https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl
+      PYTHONUNBUFFERED: "1"
+      START_DATE: ${{ inputs.start_date }}
+      END_DATE: ${{ inputs.end_date }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dbt.txt
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Run pipeline
+        run: |
+          args=()
+          if [ -n "$START_DATE" ]; then args+=(--start-date "$START_DATE"); fi
+          if [ -n "$END_DATE" ]; then args+=(--end-date "$END_DATE"); fi
+          python -m ingestion.src.run_pipeline "${args[@]}"
