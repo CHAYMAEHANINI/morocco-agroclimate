@@ -1,6 +1,8 @@
 # 🌦️ Morocco AgroClimate Intelligence Platform
 
 [![CI](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml)
+[![CD](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml)
+[![Pipeline](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-GCP-4285F4?logo=googlecloud&logoColor=white)
 ![Terraform](https://img.shields.io/badge/IaC-Terraform-844FBA?logo=terraform&logoColor=white)
@@ -10,6 +12,8 @@
 An end-to-end data engineering project that turns daily satellite-based rainfall rasters into a tested star schema and a Power BI dashboard, for Morocco and its 12 regions.
 
 ![Architecture Diagram](docs/architecture/MoroccoAgroClimateDataArchitecture.png)
+
+**Contents:** [Results](#-key-results-20242025) · [Architecture](#️-architecture) · [Automation](#️-automation-and-cicd) · [Dashboard](#-dashboard) · [Data quality](#-data-quality) · [How to run](#-how-to-run) · [Operations guide](docs/operations.md)
 
 ---
 
@@ -31,17 +35,7 @@ An end-to-end data engineering project that turns daily satellite-based rainfall
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-    A[CHIRPS v3.0<br/>daily GeoTIFF] --> B[Python ingestion<br/>validation and SHA-256]
-    B --> C[(GCS<br/>Bronze)]
-    C --> D[Python + Rasterio<br/>national and regional statistics]
-    G[geoBoundaries<br/>ADM0 and ADM1] --> D
-    D --> E[(BigQuery<br/>raw)]
-    E --> F[(dbt<br/>staging: Silver)]
-    F --> H[(dbt<br/>marts: Gold)]
-    H --> I[Power BI]
-```
+![Technical architecture](docs/architecture/architecture.png)
 
 | Layer | Technology | Content |
 |---|---|---|
@@ -49,8 +43,8 @@ flowchart LR
 | Raw | BigQuery `raw` | `chirps_daily_morocco`, `chirps_daily_regions` |
 | Silver | BigQuery `staging` | `stg_chirps_daily`, `stg_chirps_regions` |
 | Gold | BigQuery `marts` | Star schema and aggregated marts |
-| Infrastructure | Terraform | Bucket, datasets, service account and IAM |
-| CI | GitHub Actions | Lint, tests, dbt parse, Terraform validate |
+| Infrastructure | Terraform | Bucket, datasets, service account, IAM and Workload Identity Federation |
+| CI/CD and scheduling | GitHub Actions | Checks, dbt deployment, monthly pipeline |
 
 dbt cannot read rasters, so the step from pixels to numbers is done in Python.
 
@@ -84,6 +78,22 @@ erDiagram
 ```
 
 The grain of the fact table is one day and one region. National values are computed from the regions, weighted by their pixel counts, and a dbt test checks that they match the national statistics.
+
+---
+
+## ⚙️ Automation and CI/CD
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| [CI](.github/workflows/ci.yml) | Pull request, push to `main` | Ruff, unit tests, `dbt parse`, Terraform format and validate |
+| [CD](.github/workflows/cd.yml) | CI success on `main`, or manual | `dbt build`: deploys and tests the models in BigQuery |
+| [Pipeline](.github/workflows/pipeline.yml) | Days 27 to 29 at 06:00 and 18:00 UTC, or manual | Loads the dates not yet in BigQuery, then runs `dbt build` |
+
+GitHub Actions signs in to Google Cloud with Workload Identity Federation: no service account key is stored. Only the `main` branch of this repository is accepted.
+
+Infrastructure changes are applied by hand with `terraform apply`, after reviewing the plan.
+
+**Design decision.** The pipeline first ran as a Cloud Run job. Connections from Cloud Run to the CHIRPS server timed out, so it moved to GitHub Actions. Some hosted runners also time out, hence several scheduled attempts. A local run is the fallback.
 
 ---
 
@@ -163,18 +173,9 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-### 5. Scheduled execution (Cloud Run)
+### 5. GitHub Actions
 
-`ingestion.src.run_pipeline` chains ingestion, statistics and `dbt build`. Without arguments it processes only the dates that CHIRPS has published and that are not loaded yet. Cloud Scheduler can start it on the 28th of each month.
-
-Put `project_id`, `bucket_name` and `pipeline_image` in `terraform/environments/dev/terraform.tfvars` (ignored by Git), then:
-
-```powershell
-terraform -chdir=terraform/environments/dev apply   # APIs and image repository
-gcloud builds submit --tag europe-west1-docker.pkg.dev/YOUR_PROJECT/agroclimate/pipeline:v1 .
-terraform -chdir=terraform/environments/dev apply   # after setting pipeline_image
-gcloud run jobs execute agroclimate-pipeline --region europe-west1 --wait
-```
+Add four repository variables: `GCP_PROJECT_ID`, `GCS_BUCKET_NAME`, `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT`. The [operations guide](docs/operations.md) explains where each value comes from.
 
 ---
 
@@ -183,13 +184,14 @@ gcloud run jobs execute agroclimate-pipeline --region europe-west1 --wait
 - Rainfall is the simple mean of 0.05° pixels, not weighted by pixel area.
 - A rainy day is a day whose mean reaches 1 mm over the selected area.
 - CHIRPS is a satellite and station estimate, not a ground measurement at a given place.
-- The pipeline is run manually.
+- The CHIRPS server is not always reachable from cloud runners, so a scheduled run can fail.
+- A year that is not complete must not be compared with a full year.
 
 ## 🗺️ Next steps
 
-- [ ] Schedule the pipeline with Cloud Run Jobs and Cloud Scheduler.
-- [ ] Continuous deployment with Workload Identity Federation.
+- [ ] Compare years over the same period in the annual marts.
 - [ ] Add more years to study trends.
+- [ ] Store the Terraform state in Cloud Storage and run `terraform plan` in CI.
 
 ---
 

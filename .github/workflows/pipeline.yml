@@ -1,8 +1,10 @@
 name: Pipeline
 
 on:
+  # Several attempts: CHIRPS connections from hosted runners sometimes time out.
+  # A run with nothing new to load does no work.
   schedule:
-    - cron: "0 6 28 * *"
+    - cron: "0 6,18 27-29 * *"
   workflow_dispatch:
     inputs:
       start_date:
