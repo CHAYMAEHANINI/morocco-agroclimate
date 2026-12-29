@@ -9,12 +9,15 @@
 ![dbt](https://img.shields.io/badge/Transformation-dbt-FF694B?logo=dbt&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 ![Power BI](https://img.shields.io/badge/Dashboard-Power%20BI-F2C811?logo=powerbi&logoColor=black)
+
+An end-to-end data engineering project that turns daily satellite-based rainfall rasters into a tested star schema and a Power BI dashboard, for Morocco and its 12 regions.
+
 [![CI](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml)
 [![CD](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml)
 [![Pipeline](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml)
 
 
-An end-to-end data engineering project that turns daily satellite-based rainfall rasters into a tested star schema and a Power BI dashboard, for Morocco and its 12 regions.
+
 </div>
 
 **Contents:** [Results](#-key-results-20242025) · [Architecture](#️-architecture) · [Automation](#️-automation-and-cicd) · [Dashboard](#-dashboard) · [Data quality](#-data-quality) · [How to run](#-how-to-run) · [Operations guide](docs/operations.md)
