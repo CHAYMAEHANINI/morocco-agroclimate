@@ -9,7 +9,7 @@
 
 An end-to-end data engineering project that turns daily satellite-based rainfall rasters into a tested star schema and a Power BI dashboard, for Morocco and its 12 regions.
 
-![National view](docs/dashboard/01_Vue_national_dashboard.png)
+![National view](docs/architecture/Morocco AgroClimate Data Architecture.png)
 
 ---
 
@@ -90,6 +90,9 @@ The grain of the fact table is one day and one region. National values are compu
 ## 📊 Dashboard
 
 File: [`powerbi/morocco-agroclimate-dashboard.pbix`](powerbi/morocco-agroclimate-dashboard.pbix)
+
+### National View
+![National View](docs/dashboard/01_Vue_national_dashboard.png)
 
 ### Regional analysis
 ![Regional analysis](docs/dashboard/02_Regions_dashboard.png)
