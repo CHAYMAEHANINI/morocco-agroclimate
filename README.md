@@ -11,7 +11,7 @@
 
 An end-to-end data engineering project that turns daily satellite-based rainfall rasters into a tested star schema and a Power BI dashboard, for Morocco and its 12 regions.
 
-![Architecture Diagram](docs/architecture/MoroccoAgroClimateDataArchitecture.png)
+![Architecture Diagram](docs/architecture/architecture.png)
 
 **Contents:** [Results](#-key-results-20242025) · [Architecture](#️-architecture) · [Automation](#️-automation-and-cicd) · [Dashboard](#-dashboard) · [Data quality](#-data-quality) · [How to run](#-how-to-run) · [Operations guide](docs/operations.md)
 
