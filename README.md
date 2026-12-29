@@ -36,7 +36,7 @@ An end-to-end data engineering project that turns daily satellite-based rainfall
 - **Largest increase:** Rabat-Salé-Kenitra (+48.5%).
 - **December 2025** was the wettest month of the two years at national level.
 
-> Two years are not enough to describe a climate trend.
+
 
 ---
 
@@ -184,23 +184,6 @@ python -m pytest
 
 Add four repository variables: `GCP_PROJECT_ID`, `GCS_BUCKET_NAME`, `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT`. The [operations guide](docs/operations.md) explains where each value comes from.
 
----
-
-## ⚠️ Limitations
-
-- Rainfall is the simple mean of 0.05° pixels, not weighted by pixel area.
-- A rainy day is a day whose mean reaches 1 mm over the selected area.
-- CHIRPS is a satellite and station estimate, not a ground measurement at a given place.
-- The CHIRPS server is not always reachable from cloud runners, so a scheduled run can fail.
-- A year that is not complete must not be compared with a full year.
-
-## 🗺️ Next steps
-
-- [ ] Compare years over the same period in the annual marts.
-- [ ] Add more years to study trends.
-- [ ] Store the Terraform state in Cloud Storage and run `terraform plan` in CI.
-
----
 
 ## 🌍 Sources
 
