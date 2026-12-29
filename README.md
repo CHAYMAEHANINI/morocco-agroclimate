@@ -1,16 +1,21 @@
+<div align='center'>
+
 # 🌦️ Morocco AgroClimate Intelligence Platform
 
-[![CI](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml)
-[![CD](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml)
-[![Pipeline](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-GCP-4285F4?logo=googlecloud&logoColor=white)
 ![Terraform](https://img.shields.io/badge/IaC-Terraform-844FBA?logo=terraform&logoColor=white)
+![Cloud Storage](https://img.shields.io/badge/Cloud_Storage-4285F4?style=flat-square&logo=googlecloudstorage&logoColor=white)
 ![dbt](https://img.shields.io/badge/Transformation-dbt-FF694B?logo=dbt&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 ![Power BI](https://img.shields.io/badge/Dashboard-Power%20BI-F2C811?logo=powerbi&logoColor=black)
+[![CI](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/ci.yml)
+[![CD](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/cd.yml)
+[![Pipeline](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml/badge.svg)](https://github.com/CHAYMAEHANINI/morocco-agroclimate/actions/workflows/pipeline.yml)
+
 
 An end-to-end data engineering project that turns daily satellite-based rainfall rasters into a tested star schema and a Power BI dashboard, for Morocco and its 12 regions.
-
+</div>
 
 **Contents:** [Results](#-key-results-20242025) · [Architecture](#️-architecture) · [Automation](#️-automation-and-cicd) · [Dashboard](#-dashboard) · [Data quality](#-data-quality) · [How to run](#-how-to-run) · [Operations guide](docs/operations.md)
 
