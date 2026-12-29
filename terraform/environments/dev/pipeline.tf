@@ -105,6 +105,9 @@ resource "google_cloud_scheduler_job" "monthly" {
   schedule  = "0 6 28 * *"
   time_zone = "Africa/Casablanca"
 
+  # CHIRPS is unreachable from Cloud Run: GitHub Actions runs the schedule.
+  paused = true
+
   http_target {
     http_method = "POST"
     uri         = "https://run.googleapis.com/v2/projects/${var.project_id}/locations/${var.region}/jobs/${google_cloud_run_v2_job.pipeline[0].name}:run"
