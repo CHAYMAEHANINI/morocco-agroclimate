@@ -1,0 +1,12 @@
+name: CHIRPS access test
+on:
+  push:
+    branches: [test/chirps-access]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: >-
+          curl -sS -o /dev/null --connect-timeout 30 --max-time 300
+          -w "%{http_code} %{size_download}\n" --fail
+          https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/rnl/2026/chirps-v3.0.rnl.2026.01.01.tif
