@@ -17,7 +17,7 @@ Run the Terraform commands in `terraform/environments/dev`.
 
 **From GitHub:** Actions → Pipeline → Run workflow. Leave both dates empty to load everything that is missing. The end date is excluded.
 
-**From a computer (fallback):**
+**From a computer (fallback):** install the requirements and create the `.env` file first (see [How to run](../README.md#-how-to-run)).
 
 ```powershell
 gcloud auth application-default login
@@ -32,7 +32,7 @@ Run one of the two at a time.
 
 Merging into `main` runs CI, then CD. To redeploy by hand: Actions → CD → Run workflow.
 
-To roll back, revert the commit on `main`: CD deploys the previous version of the models.
+To roll back, revert the commit on `main`: CD deploys the previous version of the models. A model that no longer exists in the code stays in BigQuery until you delete it.
 
 ## Troubleshooting
 

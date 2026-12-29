@@ -38,7 +38,7 @@ An end-to-end data engineering project that turns daily satellite-based rainfall
 
 | Layer | Technology | Content |
 |---|---|---|
-| Bronze | Google Cloud Storage | 731 original GeoTIFF files, partitioned by date |
+| Bronze | Google Cloud Storage | One original GeoTIFF per day, partitioned by date |
 | Raw | BigQuery `raw` | `chirps_daily_morocco`, `chirps_daily_regions` |
 | Silver | BigQuery `staging` | `stg_chirps_daily`, `stg_chirps_regions` |
 | Gold | BigQuery `marts` | Star schema and aggregated marts |
@@ -144,7 +144,7 @@ terraform apply -var="project_id=YOUR_PROJECT" -var="bucket_name=YOUR_BUCKET"
 cd ../../..
 ```
 
-For another project, also set `GCP_PROJECT_ID` as an environment variable before running dbt.
+For another project, also set `GCP_PROJECT_ID` as an environment variable before running dbt. For a fork, add `-var="github_repository=OWNER/REPO"` so that its workflows can sign in.
 
 ### 3. Pipeline
 
